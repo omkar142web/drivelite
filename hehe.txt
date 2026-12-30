@@ -1,0 +1,7 @@
+  ROOT_FOLDER_ID: "1iZYHhqhr6ec4FF4I_oXvniY8kAGgE88O",
+  SECRET: "PASTE_A_LONG_SECRET_CODE",
+
+1iZYHhqhr6ec4FF4I_oXvniY8kAGgE88O
+
+url
+https://script.google.com/macros/s/AKfycbwtEm6qwD9DCEJ7iG0zdJAvjHtcgxZ-u5N15gcvUKF2AN8Xk2_-mB8WJ8lB1ICCl9fyFw/exec

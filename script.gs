@@ -28,6 +28,8 @@ function doPost(e) {
     switch (body.action) {
       case "list":
         return listItems(root, body.folderId, body.offset, body.sort);
+      case "mkdir":
+        return createFolder(root, body.folderId, body.name);
       case "upload":
         return uploadFile(root, body);
       case "rename":
@@ -257,6 +259,34 @@ function uploadFile(root, body) {
       size: file.getSize(),
       date: file.getLastUpdated().getTime(),
       url: file.getUrl()
+    }
+  });
+}
+
+// ---------- NEW FOLDER ----------
+
+function createFolder(root, parentId, folderName) {
+  const name = String(folderName || "").trim();
+
+  if (!name) {
+    throw new Error("Name cannot be empty");
+  }
+
+  if (name.length > 200) {
+    throw new Error("Name is too long");
+  }
+
+  const parent = parentId ? getAuthorizedFolder(root, parentId) : root;
+  const folder = parent.createFolder(name);
+
+  return json({
+    ok: true,
+    item: {
+      id: folder.getId(),
+      name: folder.getName(),
+      type: "folder",
+      size: 0,
+      date: folder.getLastUpdated().getTime()
     }
   });
 }

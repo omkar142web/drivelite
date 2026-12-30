@@ -366,6 +366,7 @@
                 <option value="type-asc">Type: A–Z</option>
                 <option value="type-desc">Type: Z–A</option>
             </select>
+            <button id="newFolderBtn">＋ New folder</button>
             <button id="uploadBtn">＋ Upload</button>
             <input id="uploadInput" type="file" multiple hidden>
         </section>
@@ -878,6 +879,33 @@
             });
         }
 
+        // ---------- NEW FOLDER ----------
+
+        async function createFolder() {
+            const view = state.view;
+            const parentId = state.folderId;
+
+            if (!view) {
+                setStatus("Connect to your folder first.");
+                return;
+            }
+
+            const name = prompt("Folder name:");
+            if (name === null || !name.trim()) return;
+
+            try {
+                setStatus("Creating folder...");
+                const result = await api("mkdir", { folderId: parentId, name: name.trim() });
+
+                view.total++;
+                placeItem(view, result.item);
+                await updateScreen(view);
+
+            } catch (err) {
+                alert("Could not create folder: " + err.message);
+            }
+        }
+
         // ---------- RENAME ----------
 
         async function renameItem(item) {
@@ -1002,6 +1030,7 @@
 
         $("connectBtn").addEventListener("click", connect);
         $("refreshBtn").addEventListener("click", refresh);
+        $("newFolderBtn").addEventListener("click", createFolder);
         $("backBtn").addEventListener("click", goParent);
         $("uploadBtn").addEventListener("click", () => $("uploadInput").click());
         $("uploadInput").addEventListener("change", event => uploadFiles(event.target.files));
@@ -1019,11 +1048,11 @@
         document.getElementById("secret").type = "text";
 
         document.getElementById("api").value =
-            "https://script.google.com/macros/s/AKfycbyITx3tx1dS8_y_KqNu1r6blPy-PmPzUGakozu_M9ctSTmb8DcxnE7E3pIavAJtPd_97g/exec";
+            "https://script.google.com/macros/s/AKfycbwtEm6qwD9DCEJ7iG0zdJAvjHtcgxZ-u5N15gcvUKF2AN8Xk2_-mB8WJ8lB1ICCl9fyFw/exec";
 
         document.getElementById("folder").value =
             "1iZYHhqhr6ec4FF4I_oXvniY8kAGgE88O";
-        
+
         document.getElementById("connectBtn").click();
 
     </script>
