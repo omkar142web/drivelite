@@ -336,15 +336,15 @@
             <div class="settings">
                 <div class="field">
                     <label>Apps Script API URL</label>
-                    <input id="api" placeholder="https://script.google.com/macros/s/.../exec" value="https://script.google.com/macros/s/AKfycbyITx3tx1dS8_y_KqNu1r6blPy-PmPzUGakozu_M9ctSTmb8DcxnE7E3pIavAJtPd_97g/exec">
+                    <input id="api" placeholder="https://script.google.com/macros/s/.../exec">
                 </div>
                 <div class="field">
                     <label>Google Drive Folder URL or ID</label>
-                    <input id="folder" placeholder="Paste Drive folder URL or ID" value="1iZYHhqhr6ec4FF4I_oXvniY8kAGgE88O">
+                    <input id="folder" placeholder="Paste Drive folder URL or ID">
                 </div>
                 <div class="field">
                     <label>Secret Code</label>
-                    <input id="secret" type="text" placeholder="Secret code" value="PASTE_A_LONG_SECRET_CODE">
+                    <input id="secret" type="password" placeholder="Secret code">
                 </div>
                 <button id="connectBtn">Connect</button>
             </div>
@@ -395,12 +395,14 @@
 
         const $ = id => document.getElementById(id);
         const thumbCache = new Map();
+        const folderCache = new Map(); // folderId -> loaded data
 
         const state = {
             api: "", key: "", rootId: "", folderId: "", folderName: "",
             parentId: null, breadcrumbs: [], items: [], offset: 0, total: 0,
             hasMore: false, loading: false, currentEditId: null,
-            currentEditName: "", previewObserver: null, requestNumber: 0
+            currentEditName: "", previewObserver: null, requestNumber: 0,
+            view: null, editItem: null, editView: null
         };
 
         // ---------- CONNECTION ----------
@@ -443,23 +445,65 @@
                 return;
             }
 
-            await refresh();
+            folderCache.clear();
+            await openView();
         }
 
+        // Forces a fresh copy of the current folder from Drive.
         async function refresh() {
-            state.requestNumber++;
-            state.items = [];
-            state.offset = 0;
-            state.hasMore = true;
-            $("grid").innerHTML = "";
+            if (!state.view) return;
+            folderCache.delete(state.folderId);
+            await openView();
+        }
 
-            await loadNext(true);
+        // Shows a folder from cache, or loads it the first time.
+        async function openView() {
+            cancelLoad();
+
+            let view = folderCache.get(state.folderId);
+
+            if (!view) {
+                view = { items: [], total: 0, hasMore: true, loaded: false, parentId: null, breadcrumbs: [] };
+                folderCache.set(state.folderId, view);
+            }
+
+            state.view = view;
+
+            if (view.loaded) {
+                show();
+                watchSentinel();
+            } else {
+                $("grid").innerHTML = "";
+                await loadNext();
+            }
+        }
+
+        function cancelLoad() {
+            state.requestNumber++;
+            state.loading = false;
+        }
+
+        function show() {
+            const view = state.view;
+
+            state.items = view.items;
+            state.parentId = view.parentId;
+            state.breadcrumbs = view.breadcrumbs;
+
+            renderBreadcrumbs();
+            render();
+
+            setStatus(`${view.items.length} of ${view.total} items`);
+            $("sentinel").textContent = view.hasMore
+                ? "Scroll down to load more"
+                : "All items loaded";
         }
 
         // ---------- PAGINATION / INFINITE SCROLL ----------
 
-        async function loadNext(reset = false) {
-            if (!reset && (state.loading || !state.hasMore)) return;
+        async function loadNext() {
+            const view = state.view;
+            if (state.loading || !view || !view.hasMore) return;
 
             state.loading = true;
 
@@ -469,38 +513,23 @@
             try {
                 const result = await api("list", {
                     folderId: state.folderId,
-                    offset: reset ? 0 : state.offset,
+                    offset: view.items.length,
                     sort: $("sort").value
                 });
 
                 if (requestId !== state.requestNumber) return;
 
-                if (reset) {
-                    state.items = [];
-                    state.offset = 0;
-                }
+                const known = new Set(view.items.map(item => item.id));
+                view.items.push(...result.items.filter(item => !known.has(item.id)));
 
-                state.folderName = result.folder.name;
-                state.parentId = result.parentId;
-                state.breadcrumbs = result.breadcrumbs || [];
-                state.total = result.total;
-                state.hasMore = result.hasMore;
+                view.parentId = result.parentId;
+                view.breadcrumbs = result.breadcrumbs || [];
+                view.total = result.total;
+                view.hasMore = result.hasMore && result.items.length > 0;
+                view.loaded = true;
 
-                state.items.push(...result.items);
-                state.offset += result.items.length;
-
-                renderBreadcrumbs();
-                render();
-
-                setStatus(`${state.items.length} of ${state.total} items`);
-
-                $("sentinel").textContent = state.hasMore
-                    ? "Scroll down to load more"
-                    : "All items loaded";
-
-                // Check again in case the sentinel is still on screen.
-                infiniteObserver.unobserve($("sentinel"));
-                infiniteObserver.observe($("sentinel"));
+                show();
+                watchSentinel();
 
             } catch (err) {
                 if (requestId !== state.requestNumber) return;
@@ -511,10 +540,72 @@
         }
 
         const infiniteObserver = new IntersectionObserver(entries => {
-            if (entries[0].isIntersecting && state.hasMore) loadNext();
+            if (entries[0].isIntersecting && state.view?.loaded) loadNext();
         }, { rootMargin: "350px" });
 
         infiniteObserver.observe($("sentinel"));
+
+        // Check again in case the sentinel is still on screen.
+        function watchSentinel() {
+            infiniteObserver.unobserve($("sentinel"));
+            infiniteObserver.observe($("sentinel"));
+        }
+
+        // ---------- LOCAL UPDATES ----------
+
+        // Same order as sortItems() in Code.gs.
+        function sortLocal(items) {
+            const mode = $("sort").value;
+            const field = mode.split("-")[0];
+
+            items.sort((a, b) => {
+                const aFolder = a.type === "folder";
+                if (aFolder !== (b.type === "folder")) return aFolder ? -1 : 1;
+
+                const result = field === "name" || field === "type"
+                    ? String(a[field]).localeCompare(String(b[field]))
+                    : a[field] - b[field];
+
+                return mode.endsWith("desc") ? -result : result;
+            });
+        }
+
+        // Puts a new or changed item in its sorted position.
+        function placeItem(view, item) {
+            view.items = view.items.filter(other => other.id !== item.id);
+            view.items.push(item);
+            sortLocal(view.items);
+
+            // If it sorts after everything loaded, it will arrive with a later page.
+            if (view.hasMore && view.items[view.items.length - 1] === item) {
+                view.items.pop();
+            }
+        }
+
+        async function updateScreen(view) {
+            if (view !== state.view) return;
+            if (!view.loaded) return refresh();
+
+            cancelLoad();
+            show();
+            watchSentinel();
+        }
+
+        function changeSort() {
+            const view = state.view;
+            if (!view) return;
+
+            folderCache.clear();
+
+            // Everything is already here, so no request is needed.
+            if (view.loaded && !view.hasMore) {
+                folderCache.set(state.folderId, view);
+                sortLocal(view.items);
+                show();
+            } else {
+                openView();
+            }
+        }
 
         // ---------- BREADCRUMBS ----------
 
@@ -536,7 +627,7 @@
 
         async function openFolder(id) {
             state.folderId = id;
-            await refresh();
+            await openView();
         }
 
         async function goParent() {
@@ -560,11 +651,7 @@
 
         function render() {
             const grid = $("grid");
-            grid.innerHTML = "";
-
-            getVisibleItems().forEach(item => {
-                grid.appendChild(makeCard(item));
-            });
+            grid.replaceChildren(...getVisibleItems().map(makeCard));
         }
 
         // ---------- FILE TYPE ICONS ----------
@@ -646,6 +733,7 @@
 
             if (item.type !== "folder") {
                 actions.appendChild(makeButton("Open", () => openFile(item)));
+                actions.appendChild(makeButton("Download", () => downloadFile(item)));
 
                 if (/\.(txt|html|css|js|json|csv|md|xml)$/i.test(item.name)) {
                     actions.appendChild(makeButton("Edit", () => editFile(item)));
@@ -717,6 +805,26 @@
             else setStatus("No file URL available.");
         }
 
+        // ---------- DOWNLOAD ----------
+
+        function downloadFile(item) {
+            const id = encodeURIComponent(item.id);
+            const google = "application/vnd.google-apps.";
+            const exports = {
+                [google + "document"]: `https://docs.google.com/document/d/${id}/export?format=docx`,
+                [google + "spreadsheet"]: `https://docs.google.com/spreadsheets/d/${id}/export?format=xlsx`,
+                [google + "presentation"]: `https://docs.google.com/presentation/d/${id}/export/pptx`
+            };
+
+            if (item.type.startsWith(google) && !exports[item.type]) {
+                setStatus("This Google file type can't be downloaded here.");
+                return;
+            }
+
+            const url = exports[item.type] || `https://drive.google.com/uc?export=download&id=${id}`;
+            window.open(url, "_blank", "noopener");
+        }
+
         // ---------- UPLOAD ----------
 
         async function uploadFiles(fileList) {
@@ -724,6 +832,13 @@
             if (!files.length) return;
 
             const folderId = state.folderId;
+            const view = state.view;
+
+            if (!view) {
+                setStatus("Connect to your folder first.");
+                return;
+            }
+
             let error = "";
 
             for (const file of files) {
@@ -732,12 +847,15 @@
 
                     const dataUrl = await readFileAsDataURL(file);
 
-                    await api("upload", {
+                    const result = await api("upload", {
                         folderId,
                         name: file.name,
                         type: file.type || "application/octet-stream",
                         content: dataUrl.split(",")[1]
                     });
+
+                    view.total++;
+                    placeItem(view, result.item);
 
                 } catch (err) {
                     error = file.name + ": " + err.message;
@@ -746,7 +864,7 @@
             }
 
             $("uploadInput").value = "";
-            await refresh();
+            await updateScreen(view);
 
             if (error) setStatus("Upload failed: " + error);
         }
@@ -766,9 +884,22 @@
             const newName = prompt("Enter new name:", item.name);
             if (newName === null || !newName.trim()) return;
 
+            const view = state.view;
+
             try {
                 await api("rename", { id: item.id, name: newName.trim() });
-                await refresh();
+
+                item.name = newName.trim();
+                item.date = Date.now();
+                placeItem(view, item);
+
+                // Other cached folders may show the old name in breadcrumbs.
+                if (item.type === "folder") {
+                    folderCache.clear();
+                    folderCache.set(state.folderId, state.view);
+                }
+
+                await updateScreen(view);
             } catch (err) {
                 alert("Rename failed: " + err.message);
             }
@@ -783,9 +914,16 @@
 
             if (!confirm(message)) return;
 
+            const view = state.view;
+
             try {
                 await api("delete", { id: item.id });
-                await refresh();
+
+                view.items = view.items.filter(other => other.id !== item.id);
+                view.total--;
+                folderCache.delete(item.id);
+
+                await updateScreen(view);
             } catch (err) {
                 alert("Delete failed: " + err.message);
             }
@@ -794,11 +932,15 @@
         // ---------- TEXT EDITOR ----------
 
         async function editFile(item) {
+            const view = state.view;
+
             try {
                 const result = await api("read", { id: item.id });
 
                 state.currentEditId = item.id;
                 state.currentEditName = item.name;
+                state.editItem = item;
+                state.editView = view;
 
                 $("editTitle").textContent = item.name;
                 $("editor").value = result.content;
@@ -811,13 +953,18 @@
 
         async function saveEdit() {
             try {
-                await api("save", {
-                    id: state.currentEditId,
-                    content: $("editor").value
-                });
+                const item = state.editItem;
+                const view = state.editView;
+                const content = $("editor").value;
+
+                await api("save", { id: state.currentEditId, content });
+
+                item.size = new Blob([content]).size;
+                item.date = Date.now();
+                placeItem(view, item);
 
                 closeEdit();
-                await refresh();
+                await updateScreen(view);
                 setStatus("File saved successfully.");
 
             } catch (err) {
@@ -859,13 +1006,26 @@
         $("uploadBtn").addEventListener("click", () => $("uploadInput").click());
         $("uploadInput").addEventListener("change", event => uploadFiles(event.target.files));
         $("search").addEventListener("input", render);
-        $("sort").addEventListener("change", refresh);
+        $("sort").addEventListener("change", changeSort);
         $("closeEditBtn").addEventListener("click", closeEdit);
         $("cancelEditBtn").addEventListener("click", closeEdit);
         $("saveEditBtn").addEventListener("click", saveEdit);
         $("editModal").addEventListener("click", event => {
             if (event.target === $("editModal")) closeEdit();
         });
+    </script>
+    <script>
+        document.getElementById("secret").value = "PASTE_A_LONG_SECRET_CODE";
+        document.getElementById("secret").type = "text";
+
+        document.getElementById("api").value =
+            "https://script.google.com/macros/s/AKfycbyITx3tx1dS8_y_KqNu1r6blPy-PmPzUGakozu_M9ctSTmb8DcxnE7E3pIavAJtPd_97g/exec";
+
+        document.getElementById("folder").value =
+            "1iZYHhqhr6ec4FF4I_oXvniY8kAGgE88O";
+        
+        document.getElementById("connectBtn").click();
+
     </script>
 </body>
 
