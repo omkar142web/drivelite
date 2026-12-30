@@ -5,17 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Drive Manager</title>
-
     <style>
         :root {
             color-scheme: dark;
-            --bg: #0b0d12;
-            --panel: #131720;
-            --border: #252b38;
-            --text: #e8ecf4;
-            --muted: #8993a5;
-            --blue: #6c9cff;
-            --red: #ff6868;
+            --bg: #0c0d10;
+            --panel: #15171c;
+            --panel2: #1c1f26;
+            --border: #292d36;
+            --text: #f0f1f5;
+            --muted: #8d93a2;
+            --accent: #6c8cff;
+            --danger: #ff626c;
         }
 
         * {
@@ -31,629 +31,841 @@
 
         button,
         input,
+        select,
         textarea {
             font: inherit;
         }
 
         button {
-            cursor: pointer;
             border: 1px solid var(--border);
-            background: #1b2230;
+            background: var(--panel2);
             color: var(--text);
+            padding: 9px 13px;
             border-radius: 9px;
-            padding: 10px 14px;
+            cursor: pointer;
             transition: .15s;
         }
 
         button:hover {
-            border-color: #52627d;
+            border-color: var(--accent);
+            background: #252b38;
         }
 
         button:disabled {
             opacity: .5;
-            cursor: wait;
+            cursor: not-allowed;
         }
 
         input,
+        select,
         textarea {
             width: 100%;
-            background: #0e1219;
-            border: 1px solid var(--border);
+            background: var(--panel);
             color: var(--text);
+            border: 1px solid var(--border);
             border-radius: 9px;
             padding: 11px 12px;
             outline: none;
         }
 
         input:focus,
+        select:focus,
         textarea:focus {
-            border-color: var(--blue);
-        }
-
-        .wrap {
-            width: min(1100px, 100%);
-            margin: auto;
-            padding: 28px 18px;
+            border-color: var(--accent);
         }
 
         header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 24px;
+            padding: 25px 30px;
+            border-bottom: 1px solid var(--border);
         }
 
-        h1 {
-            font-size: 23px;
+        header h1 {
             margin: 0;
+            font-size: 23px;
+            letter-spacing: -.5px;
         }
 
-        h2 {
-            font-size: 16px;
-            margin: 0 0 14px;
-        }
-
-        p {
+        header p {
             color: var(--muted);
+            margin: 6px 0 0;
+        }
+
+        main {
+            max-width: 1150px;
+            margin: auto;
+            padding: 24px;
         }
 
         .panel {
             background: var(--panel);
             border: 1px solid var(--border);
             border-radius: 14px;
-            padding: 18px;
-            margin-bottom: 18px;
+            padding: 17px;
+            margin-bottom: 20px;
         }
 
-        .connect-grid {
+        .settings {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
+            grid-template-columns: 2fr 2fr 1fr auto;
+            gap: 10px;
+            align-items: end;
         }
 
-        .connect-grid .wide {
-            grid-column: 1 / -1;
-        }
-
-        .actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 9px;
-            align-items: center;
-        }
-
-        .primary {
-            background: #315ca8;
-            border-color: #4779d0;
-        }
-
-        .danger {
-            color: var(--red);
-            border-color: #63383d;
-            background: #27171b;
-        }
-
-        #status {
+        .field label {
+            display: block;
             color: var(--muted);
-            margin: 12px 0 0;
-            overflow-wrap: anywhere;
+            margin-bottom: 7px;
+            font-size: 12px;
         }
 
         .toolbar {
             display: flex;
+            flex-wrap: wrap;
             gap: 10px;
-            margin-bottom: 15px;
+            align-items: center;
+            margin-bottom: 18px;
         }
 
         .toolbar input {
             flex: 1;
+            min-width: 180px;
         }
 
-        #files {
+        .toolbar select {
+            width: auto;
+            min-width: 155px;
+        }
+
+        .breadcrumbs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 15px;
+            color: var(--muted);
+        }
+
+        .breadcrumbs button {
+            border: none;
+            background: transparent;
+            padding: 4px;
+            color: var(--text);
+        }
+
+        .breadcrumbs button:hover {
+            color: var(--accent);
+        }
+
+        #status {
+            color: var(--muted);
+            margin: 12px 0;
+            min-height: 20px;
+        }
+
+        #grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-            gap: 12px;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 13px;
         }
 
-        .file-card {
-            min-width: 0;
+        .card {
             border: 1px solid var(--border);
             background: var(--panel);
             border-radius: 12px;
-            padding: 10px;
+            overflow: hidden;
+            min-width: 0;
         }
 
         .preview {
-            display: grid;
-            place-items: center;
-            height: 130px;
-            background: #0d1118;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            color: var(--muted);
+            height: 140px;
+            background: #1a1d24;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
             overflow: hidden;
+            cursor: pointer;
+            position: relative;
         }
 
-        .preview img {
+        .preview img,
+        .preview video {
             width: 100%;
             height: 100%;
-            object-fit: contain;
+            object-fit: cover;
         }
 
-        .file-name {
-            font-weight: 600;
-            overflow-wrap: anywhere;
-            min-height: 38px;
-        }
-
-        .file-meta {
+        .preview .loading {
             font-size: 12px;
             color: var(--muted);
-            margin: 7px 0 10px;
         }
 
-        .card-actions {
+        .info {
+            padding: 12px;
+        }
+
+        .name {
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .meta {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .actions {
             display: flex;
             gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 12px;
         }
 
-        .card-actions button {
-            flex: 1;
-            padding: 7px 5px;
+        .actions button {
+            padding: 6px 9px;
             font-size: 12px;
         }
 
-        #loadMore {
-            display: block;
-            margin: 20px auto;
+        .danger {
+            color: var(--danger);
+            border-color: #61333a;
         }
 
-        dialog {
-            width: min(800px, calc(100% - 24px));
+        #sentinel {
+            height: 55px;
+            text-align: center;
+            padding: 17px;
+            color: var(--muted);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000a;
+            z-index: 20;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.open {
+            display: flex;
+        }
+
+        .modal-box {
+            width: min(850px, 100%);
+            max-height: 90vh;
             background: var(--panel);
-            color: var(--text);
             border: 1px solid var(--border);
-            border-radius: 14px;
+            border-radius: 15px;
             padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
         }
 
-        dialog::backdrop {
-            background: #000b;
+        .modal-box textarea {
+            flex: 1;
+            min-height: 300px;
+            resize: vertical;
+            font-family: Consolas, monospace;
         }
 
-        .dialog-head {
+        .modal-head,
+        .modal-foot {
             display: flex;
             justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 14px;
+            align-items: center;
+            gap: 10px;
         }
 
-        textarea {
-            min-height: 55vh;
-            resize: vertical;
-            font: 13px Consolas, monospace;
-            line-height: 1.5;
+        .modal-foot {
+            justify-content: flex-end;
         }
 
-        @media (max-width: 600px) {
-            .wrap {
-                padding: 18px 12px;
-            }
+        #dropMessage {
+            display: none;
+            text-align: center;
+            padding: 25px;
+            border: 1px dashed var(--accent);
+            border-radius: 12px;
+            margin-bottom: 15px;
+            color: var(--accent);
+        }
 
-            .connect-grid {
-                grid-template-columns: 1fr;
-            }
+        body.dragging #dropMessage {
+            display: block;
+        }
 
-            .connect-grid .wide {
-                grid-column: auto;
+        @media (max-width:750px) {
+            main {
+                padding: 15px;
             }
 
             header {
-                align-items: flex-start;
+                padding: 20px 15px;
             }
 
-            #files {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+            .settings {
+                grid-template-columns: 1fr;
+            }
+
+            #grid {
+                grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
             }
 
             .preview {
-                height: 110px;
+                height: 115px;
             }
         }
     </style>
 </head>
 
 <body>
-    <div class="wrap">
-
-        <header>
-            <div>
-                <h1>Drive Manager</h1>
-                <p style="margin:5px 0 0">Manage files in your Google Drive folder</p>
-            </div>
-            <button id="refresh">↻ Refresh</button>
-        </header>
-
+    <header>
+        <h1>Drive Manager</h1>
+        <p>Browse, organize and manage your Google Drive files.</p>
+    </header>
+    <main>
         <section class="panel">
-            <h2>Connection</h2>
-
-            <div class="connect-grid">
-                <input id="api" class="wide" placeholder="Apps Script Web App /exec URL" value="https://script.google.com/macros/s/AKfycbwTY1m1KNbs9LCV8zDci08xOv8p6JUWS-O7sW5XxrVBHRIoLGGjGNPKgyJzVsq1U8KE5w/exec">
-                <input id="folder" class="wide" placeholder="Google Drive folder URL" value="1iZYHhqhr6ec4FF4I_oXvniY8kAGgE88O">
-                <input id="secret" class="wide" type="text" value="PASTE_A_LONG_RANDOM_SECRET" placeholder="Secret code">
-
-                <div class="actions wide">
-                    <button id="connect" class="primary">Connect</button>
-                    <button id="disconnect">Clear</button>
+            <div class="settings">
+                <div class="field">
+                    <label>Apps Script API URL</label>
+                    <input id="api" placeholder="https://script.google.com/macros/s/.../exec" value="https://script.google.com/macros/s/AKfycbyITx3tx1dS8_y_KqNu1r6blPy-PmPzUGakozu_M9ctSTmb8DcxnE7E3pIavAJtPd_97g/exec">
                 </div>
+                <div class="field">
+                    <label>Google Drive Folder URL or ID</label>
+                    <input id="folder" placeholder="Paste Drive folder URL or ID" value="1iZYHhqhr6ec4FF4I_oXvniY8kAGgE88O">
+                </div>
+                <div class="field">
+                    <label>Secret Code</label>
+                    <input id="secret" type="text" placeholder="Secret code" value="PASTE_A_LONG_SECRET_CODE">
+                </div>
+                <button id="connectBtn">Connect</button>
             </div>
-
-            <p id="status">Enter your API URL, folder URL, and secret code.</p>
         </section>
 
-        <section class="panel">
-            <h2>Upload files</h2>
-            <input id="uploadFiles" type="file" multiple>
-            <div class="actions" style="margin-top:12px">
-                <button id="upload" class="primary">Upload selected</button>
-            </div>
-            <p id="uploadStatus"></p>
+        <div id="dropMessage">Drop files here to upload</div>
+
+        <section class="toolbar">
+            <button id="backBtn">← Back</button>
+            <button id="refreshBtn">↻ Refresh</button>
+            <input id="search" placeholder="Search loaded files and folders...">
+            <select id="sort">
+                <option value="date-desc">Modified: newest</option>
+                <option value="date-asc">Modified: oldest</option>
+                <option value="name-asc">Name: A–Z</option>
+                <option value="name-desc">Name: Z–A</option>
+                <option value="size-desc">Size: largest</option>
+                <option value="size-asc">Size: smallest</option>
+                <option value="type-asc">Type: A–Z</option>
+                <option value="type-desc">Type: Z–A</option>
+            </select>
+            <button id="uploadBtn">＋ Upload</button>
+            <input id="uploadInput" type="file" multiple hidden>
         </section>
 
-        <section>
-            <div class="toolbar">
-                <input id="search" placeholder="Search file names...">
+        <div class="breadcrumbs" id="breadcrumbs"></div>
+        <div id="status">Connect to your Google Drive folder to begin.</div>
+        <div id="grid"></div>
+        <div id="sentinel">Scroll down to load more</div>
+    </main>
+
+    <div class="modal" id="editModal">
+        <div class="modal-box">
+            <div class="modal-head">
+                <strong id="editTitle">Edit file</strong>
+                <button id="closeEditBtn">✕</button>
             </div>
-
-            <div id="files"></div>
-            <button id="loadMore">Load more</button>
-        </section>
-
+            <textarea id="editor" spellcheck="false"></textarea>
+            <div class="modal-foot">
+                <button id="cancelEditBtn">Cancel</button>
+                <button id="saveEditBtn">Save changes</button>
+            </div>
+        </div>
     </div>
 
-    <dialog id="editor">
-        <div class="dialog-head">
-            <div>
-                <h2 id="editTitle">Edit file</h2>
-                <p>Text file editor</p>
-            </div>
-            <button id="closeEditor">✕</button>
-        </div>
-
-        <textarea id="editContent" spellcheck="false"></textarea>
-
-        <div class="actions" style="margin-top:12px">
-            <button id="save" class="primary">Save changes</button>
-            <button id="cancelEdit">Cancel</button>
-        </div>
-        <p id="editStatus"></p>
-    </dialog>
-
     <script>
+        "use strict";
+
         const $ = id => document.getElementById(id);
-        const PAGE_SIZE = 40;
-        const MAX_UPLOAD = 10 * 1024 * 1024;
+        const thumbCache = new Map();
 
-        let allFiles = [];
-        let offset = 0;
-        let hasMore = false;
-        let editingId = null;
-        let previewQueue = [];
-        let previewBusy = 0;
+        const state = {
+            api: "", key: "", rootId: "", folderId: "", folderName: "",
+            parentId: null, breadcrumbs: [], items: [], offset: 0, total: 0,
+            hasMore: false, loading: false, currentEditId: null,
+            currentEditName: "", previewObserver: null, requestNumber: 0
+        };
 
-        function folderIdFromUrl(url) {
-            const match = url.match(/\/folders\/([a-zA-Z0-9_-]+)/);
-            if (match) return match[1];
+        // ---------- CONNECTION ----------
 
-            if (/^[a-zA-Z0-9_-]{20,}$/.test(url.trim())) {
-                return url.trim();
-            }
-
-            throw new Error("Could not extract folder ID from URL");
-        }
-
-        function settings() {
-            return {
-                api: $("api").value.trim(),
-                key: $("secret").value,
-                folderId: folderIdFromUrl($("folder").value.trim())
-            };
-        }
-
-        async function api(action, extra = {}) {
-            const s = settings();
-
-            if (!s.api) throw new Error("Enter the Apps Script API URL");
-
-            const response = await fetch(s.api, {
-                method: "POST",
-                body: JSON.stringify({
-                    key: s.key,
-                    folderId: s.folderId,
-                    action,
-                    ...extra
-                })
-            });
-
-            const result = await response.json();
-
-            if (result.error) throw new Error(result.error);
-            return result;
+        function extractFolderId(value) {
+            value = value.trim();
+            const match = value.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+            return match ? match[1] : value;
         }
 
         function setStatus(message) {
             $("status").textContent = message;
         }
 
+        async function api(action, extra = {}) {
+            const response = await fetch(state.api, {
+                method: "POST",
+                body: JSON.stringify({ key: state.key, action, ...extra })
+            });
+
+            if (!response.ok) throw new Error("HTTP " + response.status);
+
+            const result = await response.json();
+
+            if (result.error || result.ok === false) {
+                throw new Error(result.error || "Request failed");
+            }
+
+            return result;
+        }
+
+        async function connect() {
+            state.api = $("api").value.trim();
+            state.key = $("secret").value;
+            state.rootId = extractFolderId($("folder").value);
+            state.folderId = state.rootId;
+
+            if (!state.api || !state.key || !state.rootId) {
+                setStatus("Enter the API URL, folder ID and secret code.");
+                return;
+            }
+
+            await refresh();
+        }
+
+        async function refresh() {
+            state.requestNumber++;
+            state.items = [];
+            state.offset = 0;
+            state.hasMore = true;
+            $("grid").innerHTML = "";
+
+            await loadNext(true);
+        }
+
+        // ---------- PAGINATION / INFINITE SCROLL ----------
+
+        async function loadNext(reset = false) {
+            if (!reset && (state.loading || !state.hasMore)) return;
+
+            state.loading = true;
+
+            const requestId = state.requestNumber;
+            setStatus("Loading...");
+
+            try {
+                const result = await api("list", {
+                    folderId: state.folderId,
+                    offset: reset ? 0 : state.offset,
+                    sort: $("sort").value
+                });
+
+                if (requestId !== state.requestNumber) return;
+
+                if (reset) {
+                    state.items = [];
+                    state.offset = 0;
+                }
+
+                state.folderName = result.folder.name;
+                state.parentId = result.parentId;
+                state.breadcrumbs = result.breadcrumbs || [];
+                state.total = result.total;
+                state.hasMore = result.hasMore;
+
+                state.items.push(...result.items);
+                state.offset += result.items.length;
+
+                renderBreadcrumbs();
+                render();
+
+                setStatus(`${state.items.length} of ${state.total} items`);
+
+                $("sentinel").textContent = state.hasMore
+                    ? "Scroll down to load more"
+                    : "All items loaded";
+
+                // Check again in case the sentinel is still on screen.
+                infiniteObserver.unobserve($("sentinel"));
+                infiniteObserver.observe($("sentinel"));
+
+            } catch (err) {
+                if (requestId !== state.requestNumber) return;
+                setStatus("Error: " + err.message);
+            } finally {
+                if (requestId === state.requestNumber) state.loading = false;
+            }
+        }
+
+        const infiniteObserver = new IntersectionObserver(entries => {
+            if (entries[0].isIntersecting && state.hasMore) loadNext();
+        }, { rootMargin: "350px" });
+
+        infiniteObserver.observe($("sentinel"));
+
+        // ---------- BREADCRUMBS ----------
+
+        function renderBreadcrumbs() {
+            const container = $("breadcrumbs");
+            container.innerHTML = "";
+
+            state.breadcrumbs.forEach((crumb, index) => {
+                const button = makeButton(crumb.name, () => openFolder(crumb.id));
+                container.appendChild(button);
+
+                if (index < state.breadcrumbs.length - 1) {
+                    const separator = document.createElement("span");
+                    separator.textContent = "›";
+                    container.appendChild(separator);
+                }
+            });
+        }
+
+        async function openFolder(id) {
+            state.folderId = id;
+            await refresh();
+        }
+
+        async function goParent() {
+            if (!state.parentId) {
+                setStatus("You are already in the root folder.");
+                return;
+            }
+
+            await openFolder(state.parentId);
+        }
+
+        // ---------- SEARCH / SORT ----------
+
+        function getVisibleItems() {
+            const query = $("search").value.trim().toLowerCase();
+
+            return state.items.filter(item =>
+                item.name.toLowerCase().includes(query)
+            );
+        }
+
+        function render() {
+            const grid = $("grid");
+            grid.innerHTML = "";
+
+            getVisibleItems().forEach(item => {
+                grid.appendChild(makeCard(item));
+            });
+        }
+
+        // ---------- FILE TYPE ICONS ----------
+
+        function getIcon(item) {
+            if (item.type === "folder") return "📁";
+
+            const name = item.name.toLowerCase();
+            const mime = item.type.toLowerCase();
+
+            if (mime.startsWith("image/")) return "🖼️";
+            if (mime.startsWith("video/")) return "🎬";
+            if (mime.startsWith("audio/")) return "🎵";
+            if (mime === "application/pdf" || name.endsWith(".pdf")) return "📕";
+
+            if (/\.(zip|rar|7z|tar|gz)$/.test(name)) return "📦";
+            if (/\.(js|ts|py|c|cpp|java|html|css|json|php)$/.test(name)) return "💻";
+            if (/\.(doc|docx|txt|md|rtf)$/.test(name)) return "📄";
+            if (/\.(xls|xlsx|csv)$/.test(name)) return "📊";
+            if (/\.(ppt|pptx)$/.test(name)) return "📽️";
+
+            return "📃";
+        }
+
         function formatSize(bytes) {
-            if (bytes < 1024) return bytes + " B";
-            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-            return (bytes / 1024 / 1024).toFixed(1) + " MB";
+            if (!bytes) return "—";
+
+            const units = ["B", "KB", "MB", "GB"];
+            let size = bytes;
+            let index = 0;
+
+            while (size >= 1024 && index < units.length - 1) {
+                size /= 1024;
+                index++;
+            }
+
+            return size.toFixed(index === 0 ? 0 : 1) + " " + units[index];
         }
 
-        function formatDate(time) {
-            return new Date(time).toLocaleDateString();
+        function makeButton(text, callback) {
+            const button = document.createElement("button");
+            button.textContent = text;
+            button.onclick = callback;
+            return button;
         }
 
-        function isImage(file) {
-            return file.type.startsWith("image/");
-        }
+        // ---------- FILE CARDS ----------
 
-        function isTextFile(file) {
-            const types = [
-                "text/plain", "text/html", "text/css", "text/javascript",
-                "application/javascript", "application/json", "text/csv",
-                "text/markdown", "application/xml", "text/xml"
-            ];
-
-            return types.includes(file.type);
-        }
-
-        function makeCard(file) {
-            const card = document.createElement("div");
-            card.className = "file-card";
+        function makeCard(item) {
+            const card = document.createElement("article");
+            card.className = "card";
 
             const preview = document.createElement("div");
             preview.className = "preview";
+            preview.textContent = getIcon(item);
 
-            if (isImage(file)) {
-                preview.textContent = "Loading preview...";
-                preview.dataset.id = file.id;
-                preview.dataset.name = file.name;
-                previewQueue.push(preview);
-                previewObserver.observe(preview);
-            } else {
-                preview.textContent = file.type.includes("pdf") ? "PDF" : "FILE";
-            }
+            preview.onclick = () => {
+                if (item.type === "folder") openFolder(item.id);
+                else openFile(item);
+            };
+
+            const info = document.createElement("div");
+            info.className = "info";
 
             const name = document.createElement("div");
-            name.className = "file-name";
-            name.textContent = file.name;
+            name.className = "name";
+            name.title = item.name;
+            name.textContent = item.name;
+            name.onclick = preview.onclick;
 
             const meta = document.createElement("div");
-            meta.className = "file-meta";
-            meta.textContent = formatSize(file.size) + " · " + formatDate(file.date);
+            meta.className = "meta";
+            meta.textContent =
+                (item.type === "folder" ? "Folder" : formatSize(item.size)) +
+                " · " + new Date(item.date).toLocaleDateString();
 
             const actions = document.createElement("div");
-            actions.className = "card-actions";
+            actions.className = "actions";
 
-            const open = document.createElement("button");
-            open.textContent = "Open";
-            open.onclick = () => window.open(file.url, "_blank");
+            if (item.type !== "folder") {
+                actions.appendChild(makeButton("Open", () => openFile(item)));
 
-            actions.append(open);
-
-            if (isTextFile(file)) {
-                const edit = document.createElement("button");
-                edit.textContent = "Edit";
-                edit.onclick = () => openEditor(file);
-                actions.append(edit);
+                if (/\.(txt|html|css|js|json|csv|md|xml)$/i.test(item.name)) {
+                    actions.appendChild(makeButton("Edit", () => editFile(item)));
+                }
+            } else {
+                actions.appendChild(makeButton("Open", () => openFolder(item.id)));
             }
 
-            const del = document.createElement("button");
-            del.textContent = "Delete";
-            del.className = "danger";
-            del.onclick = () => removeFile(file);
-            actions.append(del);
+            actions.appendChild(makeButton("Rename", () => renameItem(item)));
 
-            card.append(preview, name, meta, actions);
+            const remove = makeButton("Delete", () => deleteItem(item));
+            remove.classList.add("danger");
+            actions.appendChild(remove);
+
+            info.append(name, meta, actions);
+            card.append(preview, info);
+
+            if (item.type !== "folder" && item.type.startsWith("image/")) {
+                lazyPreview(preview, item);
+            }
+
             return card;
         }
 
-        const previewObserver = new IntersectionObserver(entries => {
-            for (const entry of entries) {
-                if (entry.isIntersecting) {
-                    previewObserver.unobserve(entry.target);
-                    previewQueue.push(entry.target);
+        // ---------- LAZY IMAGE PREVIEW ----------
+
+        function showThumbnail(box, src) {
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = "Preview";
+            box.innerHTML = "";
+            box.appendChild(img);
+        }
+
+        function lazyPreview(element, item) {
+            const cacheKey = item.id + ":" + item.date;
+
+            if (thumbCache.has(cacheKey)) {
+                showThumbnail(element, thumbCache.get(cacheKey));
+                return;
+            }
+
+            if (!state.previewObserver) {
+                state.previewObserver = new IntersectionObserver(entries => {
+                    entries.forEach(entry => {
+                        if (!entry.isIntersecting) return;
+
+                        const box = entry.target;
+                        state.previewObserver.unobserve(box);
+
+                        api("thumb", { id: box.dataset.fileId }).then(result => {
+                            const src = `data:${result.type};base64,${result.content}`;
+                            thumbCache.set(box.dataset.cacheKey, src);
+                            showThumbnail(box, src);
+                        }).catch(() => { });
+                    });
+                }, { rootMargin: "250px" });
+            }
+
+            element.dataset.fileId = item.id;
+            element.dataset.cacheKey = cacheKey;
+            state.previewObserver.observe(element);
+        }
+
+        // ---------- OPEN FILE ----------
+
+        function openFile(item) {
+            if (item.url) window.open(item.url, "_blank", "noopener");
+            else setStatus("No file URL available.");
+        }
+
+        // ---------- UPLOAD ----------
+
+        async function uploadFiles(fileList) {
+            const files = [...fileList];
+            if (!files.length) return;
+
+            const folderId = state.folderId;
+            let error = "";
+
+            for (const file of files) {
+                try {
+                    setStatus("Uploading " + file.name + "...");
+
+                    const dataUrl = await readFileAsDataURL(file);
+
+                    await api("upload", {
+                        folderId,
+                        name: file.name,
+                        type: file.type || "application/octet-stream",
+                        content: dataUrl.split(",")[1]
+                    });
+
+                } catch (err) {
+                    error = file.name + ": " + err.message;
+                    break;
                 }
             }
-            nextPreview();
-        }, { rootMargin: "150px" });
 
-        function nextPreview() {
-            while (previewBusy < 3 && previewQueue.length) {
-                const box = previewQueue.shift();
+            $("uploadInput").value = "";
+            await refresh();
 
-                if (!box.dataset.id) continue;
-
-                previewBusy++;
-
-                loadPreview(box).finally(() => {
-                    previewBusy--;
-                    nextPreview();
-                });
-            }
+            if (error) setStatus("Upload failed: " + error);
         }
 
-        async function loadPreview(box) {
-            try {
-                const out = await api("thumb", { id: box.dataset.id });
-                const img = new Image();
-
-                img.alt = box.dataset.name;
-                img.src = "data:" + out.type + ";base64," + out.content;
-
-                box.replaceChildren(img);
-            } catch {
-                box.textContent = "No preview";
-            }
-        }
-
-        function renderFiles() {
-            const query = $("search").value.toLowerCase().trim();
-            const filtered = allFiles.filter(f => f.name.toLowerCase().includes(query));
-
-            previewObserver.disconnect();
-            previewQueue = [];
-
-            $("files").replaceChildren(...filtered.map(makeCard));
-            nextPreview();
-        }
-
-        async function loadFiles(reset = false) {
-            try {
-                if (reset) {
-                    offset = 0;
-                    allFiles = [];
-                    $("files").replaceChildren();
-                }
-
-                setStatus("Loading files...");
-
-                const out = await api("list", { offset });
-
-                allFiles.push(...out.files);
-                offset += out.files.length;
-                hasMore = out.hasMore;
-
-                renderFiles();
-
-                $("loadMore").style.display = hasMore ? "block" : "none";
-                setStatus(out.total + " files in folder");
-            } catch (err) {
-                setStatus("Error: " + err.message);
-            }
-        }
-
-        async function removeFile(file) {
-            if (!confirm('Move "' + file.name + '" to Drive trash?')) return;
-
-            try {
-                setStatus("Deleting " + file.name + "...");
-                await api("delete", { id: file.id });
-                allFiles = allFiles.filter(f => f.id !== file.id);
-                renderFiles();
-                setStatus("File deleted");
-            } catch (err) {
-                setStatus("Delete failed: " + err.message);
-            }
-        }
-
-        async function openEditor(file) {
-            try {
-                $("editStatus").textContent = "Loading file...";
-                $("editTitle").textContent = file.name;
-                $("editContent").value = "";
-                editingId = file.id;
-                $("editor").showModal();
-
-                const out = await api("read", { id: file.id });
-                $("editContent").value = out.content;
-                $("editStatus").textContent = "";
-            } catch (err) {
-                $("editStatus").textContent = err.message;
-            }
-        }
-
-        async function saveEditor() {
-            if (!editingId) return;
-
-            $("save").disabled = true;
-            $("editStatus").textContent = "Saving...";
-
-            try {
-                await api("save", {
-                    id: editingId,
-                    content: $("editContent").value
-                });
-
-                $("editStatus").textContent = "Saved successfully";
-                await loadFiles(true);
-            } catch (err) {
-                $("editStatus").textContent = "Save failed: " + err.message;
-            }
-
-            $("save").disabled = false;
-        }
-
-        function readFileBase64(file) {
+        function readFileAsDataURL(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-
-                reader.onload = () => resolve(reader.result.split(",")[1]);
-                reader.onerror = () => reject(new Error("Could not read file"));
-
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
                 reader.readAsDataURL(file);
             });
         }
 
-        async function uploadSelected() {
-            const files = [...$("uploadFiles").files];
+        // ---------- RENAME ----------
 
-            if (!files.length) {
-                alert("Choose files first");
-                return;
+        async function renameItem(item) {
+            const newName = prompt("Enter new name:", item.name);
+            if (newName === null || !newName.trim()) return;
+
+            try {
+                await api("rename", { id: item.id, name: newName.trim() });
+                await refresh();
+            } catch (err) {
+                alert("Rename failed: " + err.message);
             }
-
-            $("upload").disabled = true;
-
-            for (const file of files) {
-                $("uploadStatus").textContent = "Uploading " + file.name + "...";
-
-                if (file.size > MAX_UPLOAD) {
-                    $("uploadStatus").textContent = file.name + " is over 10 MB";
-                    continue;
-                }
-
-                try {
-                    await api("upload", {
-                        name: file.name,
-                        type: file.type,
-                        content: await readFileBase64(file)
-                    });
-
-                    $("uploadStatus").textContent = file.name + " uploaded";
-                } catch (err) {
-                    $("uploadStatus").textContent = file.name + ": " + err.message;
-                }
-            }
-
-            $("upload").disabled = false;
-            $("uploadFiles").value = "";
-            await loadFiles(true);
         }
 
-        $("connect").onclick = () => loadFiles(true);
-        $("refresh").onclick = () => loadFiles(true);
-        $("loadMore").onclick = () => loadFiles(false);
-        $("upload").onclick = uploadSelected;
-        $("save").onclick = saveEditor;
-        $("closeEditor").onclick = () => $("editor").close();
-        $("cancelEdit").onclick = () => $("editor").close();
-        $("search").oninput = renderFiles;
+        // ---------- DELETE ----------
 
-        $("disconnect").onclick = () => {
-            $("api").value = "";
-            $("folder").value = "";
-            $("secret").value = "";
-            allFiles = [];
-            offset = 0;
-            $("files").replaceChildren();
-            setStatus("Connection cleared");
-        };
+        async function deleteItem(item) {
+            const message = item.type === "folder"
+                ? `Move folder "${item.name}" and its contents to Drive trash?`
+                : `Move "${item.name}" to Drive trash?`;
 
-        $("loadMore").style.display = "none";
+            if (!confirm(message)) return;
+
+            try {
+                await api("delete", { id: item.id });
+                await refresh();
+            } catch (err) {
+                alert("Delete failed: " + err.message);
+            }
+        }
+
+        // ---------- TEXT EDITOR ----------
+
+        async function editFile(item) {
+            try {
+                const result = await api("read", { id: item.id });
+
+                state.currentEditId = item.id;
+                state.currentEditName = item.name;
+
+                $("editTitle").textContent = item.name;
+                $("editor").value = result.content;
+                $("editModal").classList.add("open");
+
+            } catch (err) {
+                alert("Unable to edit: " + err.message);
+            }
+        }
+
+        async function saveEdit() {
+            try {
+                await api("save", {
+                    id: state.currentEditId,
+                    content: $("editor").value
+                });
+
+                closeEdit();
+                await refresh();
+                setStatus("File saved successfully.");
+
+            } catch (err) {
+                alert("Save failed: " + err.message);
+            }
+        }
+
+        function closeEdit() {
+            $("editModal").classList.remove("open");
+        }
+
+        // ---------- DRAG & DROP UPLOAD ----------
+
+        document.addEventListener("dragover", event => {
+            event.preventDefault();
+            document.body.classList.add("dragging");
+        });
+
+        document.addEventListener("dragleave", event => {
+            if (event.relatedTarget === null) {
+                document.body.classList.remove("dragging");
+            }
+        });
+
+        document.addEventListener("drop", event => {
+            event.preventDefault();
+            document.body.classList.remove("dragging");
+
+            if (event.dataTransfer.files.length) {
+                uploadFiles(event.dataTransfer.files);
+            }
+        });
+
+        // ---------- EVENT LISTENERS ----------
+
+        $("connectBtn").addEventListener("click", connect);
+        $("refreshBtn").addEventListener("click", refresh);
+        $("backBtn").addEventListener("click", goParent);
+        $("uploadBtn").addEventListener("click", () => $("uploadInput").click());
+        $("uploadInput").addEventListener("change", event => uploadFiles(event.target.files));
+        $("search").addEventListener("input", render);
+        $("sort").addEventListener("change", refresh);
+        $("closeEditBtn").addEventListener("click", closeEdit);
+        $("cancelEditBtn").addEventListener("click", closeEdit);
+        $("saveEditBtn").addEventListener("click", saveEdit);
+        $("editModal").addEventListener("click", event => {
+            if (event.target === $("editModal")) closeEdit();
+        });
     </script>
 </body>
 
