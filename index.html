@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Drive Manager</title>
+
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0b0d12;
+            --panel: #131720;
+            --border: #252b38;
+            --text: #e8ecf4;
+            --muted: #8993a5;
+            --blue: #6c9cff;
+            --red: #ff6868;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 14px system-ui, sans-serif;
+        }
+
+        button,
+        input,
+        textarea {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: #1b2230;
+            color: var(--text);
+            border-radius: 9px;
+            padding: 10px 14px;
+            transition: .15s;
+        }
+
+        button:hover {
+            border-color: #52627d;
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: wait;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            background: #0e1219;
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 9px;
+            padding: 11px 12px;
+            outline: none;
+        }
+
+        input:focus,
+        textarea:focus {
+            border-color: var(--blue);
+        }
+
+        .wrap {
+            width: min(1100px, 100%);
+            margin: auto;
+            padding: 28px 18px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-size: 23px;
+            margin: 0;
+        }
+
+        h2 {
+            font-size: 16px;
+            margin: 0 0 14px;
+        }
+
+        p {
+            color: var(--muted);
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 18px;
+        }
+
+        .connect-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .connect-grid .wide {
+            grid-column: 1 / -1;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            align-items: center;
+        }
+
+        .primary {
+            background: #315ca8;
+            border-color: #4779d0;
+        }
+
+        .danger {
+            color: var(--red);
+            border-color: #63383d;
+            background: #27171b;
+        }
+
+        #status {
+            color: var(--muted);
+            margin: 12px 0 0;
+            overflow-wrap: anywhere;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .toolbar input {
+            flex: 1;
+        }
+
+        #files {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 12px;
+        }
+
+        .file-card {
+            min-width: 0;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            border-radius: 12px;
+            padding: 10px;
+        }
+
+        .preview {
+            display: grid;
+            place-items: center;
+            height: 130px;
+            background: #0d1118;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            color: var(--muted);
+            overflow: hidden;
+        }
+
+        .preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .file-name {
+            font-weight: 600;
+            overflow-wrap: anywhere;
+            min-height: 38px;
+        }
+
+        .file-meta {
+            font-size: 12px;
+            color: var(--muted);
+            margin: 7px 0 10px;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .card-actions button {
+            flex: 1;
+            padding: 7px 5px;
+            font-size: 12px;
+        }
+
+        #loadMore {
+            display: block;
+            margin: 20px auto;
+        }
+
+        dialog {
+            width: min(800px, calc(100% - 24px));
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+        }
+
+        dialog::backdrop {
+            background: #000b;
+        }
+
+        .dialog-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        textarea {
+            min-height: 55vh;
+            resize: vertical;
+            font: 13px Consolas, monospace;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 600px) {
+            .wrap {
+                padding: 18px 12px;
+            }
+
+            .connect-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .connect-grid .wide {
+                grid-column: auto;
+            }
+
+            header {
+                align-items: flex-start;
+            }
+
+            #files {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .preview {
+                height: 110px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+
+        <header>
+            <div>
+                <h1>Drive Manager</h1>
+                <p style="margin:5px 0 0">Manage files in your Google Drive folder</p>
+            </div>
+            <button id="refresh">↻ Refresh</button>
+        </header>
+
+        <section class="panel">
+            <h2>Connection</h2>
+
+            <div class="connect-grid">
+                <input id="api" class="wide" placeholder="Apps Script Web App /exec URL" value="https://script.google.com/macros/s/AKfycbwTY1m1KNbs9LCV8zDci08xOv8p6JUWS-O7sW5XxrVBHRIoLGGjGNPKgyJzVsq1U8KE5w/exec">
+                <input id="folder" class="wide" placeholder="Google Drive folder URL" value="1iZYHhqhr6ec4FF4I_oXvniY8kAGgE88O">
+                <input id="secret" class="wide" type="text" value="PASTE_A_LONG_RANDOM_SECRET" placeholder="Secret code">
+
+                <div class="actions wide">
+                    <button id="connect" class="primary">Connect</button>
+                    <button id="disconnect">Clear</button>
+                </div>
+            </div>
+
+            <p id="status">Enter your API URL, folder URL, and secret code.</p>
+        </section>
+
+        <section class="panel">
+            <h2>Upload files</h2>
+            <input id="uploadFiles" type="file" multiple>
+            <div class="actions" style="margin-top:12px">
+                <button id="upload" class="primary">Upload selected</button>
+            </div>
+            <p id="uploadStatus"></p>
+        </section>
+
+        <section>
+            <div class="toolbar">
+                <input id="search" placeholder="Search file names...">
+            </div>
+
+            <div id="files"></div>
+            <button id="loadMore">Load more</button>
+        </section>
+
+    </div>
+
+    <dialog id="editor">
+        <div class="dialog-head">
+            <div>
+                <h2 id="editTitle">Edit file</h2>
+                <p>Text file editor</p>
+            </div>
+            <button id="closeEditor">✕</button>
+        </div>
+
+        <textarea id="editContent" spellcheck="false"></textarea>
+
+        <div class="actions" style="margin-top:12px">
+            <button id="save" class="primary">Save changes</button>
+            <button id="cancelEdit">Cancel</button>
+        </div>
+        <p id="editStatus"></p>
+    </dialog>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const PAGE_SIZE = 40;
+        const MAX_UPLOAD = 10 * 1024 * 1024;
+
+        let allFiles = [];
+        let offset = 0;
+        let hasMore = false;
+        let editingId = null;
+        let previewQueue = [];
+        let previewBusy = 0;
+
+        function folderIdFromUrl(url) {
+            const match = url.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+            if (match) return match[1];
+
+            if (/^[a-zA-Z0-9_-]{20,}$/.test(url.trim())) {
+                return url.trim();
+            }
+
+            throw new Error("Could not extract folder ID from URL");
+        }
+
+        function settings() {
+            return {
+                api: $("api").value.trim(),
+                key: $("secret").value,
+                folderId: folderIdFromUrl($("folder").value.trim())
+            };
+        }
+
+        async function api(action, extra = {}) {
+            const s = settings();
+
+            if (!s.api) throw new Error("Enter the Apps Script API URL");
+
+            const response = await fetch(s.api, {
+                method: "POST",
+                body: JSON.stringify({
+                    key: s.key,
+                    folderId: s.folderId,
+                    action,
+                    ...extra
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.error) throw new Error(result.error);
+            return result;
+        }
+
+        function setStatus(message) {
+            $("status").textContent = message;
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + " B";
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+            return (bytes / 1024 / 1024).toFixed(1) + " MB";
+        }
+
+        function formatDate(time) {
+            return new Date(time).toLocaleDateString();
+        }
+
+        function isImage(file) {
+            return file.type.startsWith("image/");
+        }
+
+        function isTextFile(file) {
+            const types = [
+                "text/plain", "text/html", "text/css", "text/javascript",
+                "application/javascript", "application/json", "text/csv",
+                "text/markdown", "application/xml", "text/xml"
+            ];
+
+            return types.includes(file.type);
+        }
+
+        function makeCard(file) {
+            const card = document.createElement("div");
+            card.className = "file-card";
+
+            const preview = document.createElement("div");
+            preview.className = "preview";
+
+            if (isImage(file)) {
+                preview.textContent = "Loading preview...";
+                preview.dataset.id = file.id;
+                preview.dataset.name = file.name;
+                previewQueue.push(preview);
+                previewObserver.observe(preview);
+            } else {
+                preview.textContent = file.type.includes("pdf") ? "PDF" : "FILE";
+            }
+
+            const name = document.createElement("div");
+            name.className = "file-name";
+            name.textContent = file.name;
+
+            const meta = document.createElement("div");
+            meta.className = "file-meta";
+            meta.textContent = formatSize(file.size) + " · " + formatDate(file.date);
+
+            const actions = document.createElement("div");
+            actions.className = "card-actions";
+
+            const open = document.createElement("button");
+            open.textContent = "Open";
+            open.onclick = () => window.open(file.url, "_blank");
+
+            actions.append(open);
+
+            if (isTextFile(file)) {
+                const edit = document.createElement("button");
+                edit.textContent = "Edit";
+                edit.onclick = () => openEditor(file);
+                actions.append(edit);
+            }
+
+            const del = document.createElement("button");
+            del.textContent = "Delete";
+            del.className = "danger";
+            del.onclick = () => removeFile(file);
+            actions.append(del);
+
+            card.append(preview, name, meta, actions);
+            return card;
+        }
+
+        const previewObserver = new IntersectionObserver(entries => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) {
+                    previewObserver.unobserve(entry.target);
+                    previewQueue.push(entry.target);
+                }
+            }
+            nextPreview();
+        }, { rootMargin: "150px" });
+
+        function nextPreview() {
+            while (previewBusy < 3 && previewQueue.length) {
+                const box = previewQueue.shift();
+
+                if (!box.dataset.id) continue;
+
+                previewBusy++;
+
+                loadPreview(box).finally(() => {
+                    previewBusy--;
+                    nextPreview();
+                });
+            }
+        }
+
+        async function loadPreview(box) {
+            try {
+                const out = await api("thumb", { id: box.dataset.id });
+                const img = new Image();
+
+                img.alt = box.dataset.name;
+                img.src = "data:" + out.type + ";base64," + out.content;
+
+                box.replaceChildren(img);
+            } catch {
+                box.textContent = "No preview";
+            }
+        }
+
+        function renderFiles() {
+            const query = $("search").value.toLowerCase().trim();
+            const filtered = allFiles.filter(f => f.name.toLowerCase().includes(query));
+
+            previewObserver.disconnect();
+            previewQueue = [];
+
+            $("files").replaceChildren(...filtered.map(makeCard));
+            nextPreview();
+        }
+
+        async function loadFiles(reset = false) {
+            try {
+                if (reset) {
+                    offset = 0;
+                    allFiles = [];
+                    $("files").replaceChildren();
+                }
+
+                setStatus("Loading files...");
+
+                const out = await api("list", { offset });
+
+                allFiles.push(...out.files);
+                offset += out.files.length;
+                hasMore = out.hasMore;
+
+                renderFiles();
+
+                $("loadMore").style.display = hasMore ? "block" : "none";
+                setStatus(out.total + " files in folder");
+            } catch (err) {
+                setStatus("Error: " + err.message);
+            }
+        }
+
+        async function removeFile(file) {
+            if (!confirm('Move "' + file.name + '" to Drive trash?')) return;
+
+            try {
+                setStatus("Deleting " + file.name + "...");
+                await api("delete", { id: file.id });
+                allFiles = allFiles.filter(f => f.id !== file.id);
+                renderFiles();
+                setStatus("File deleted");
+            } catch (err) {
+                setStatus("Delete failed: " + err.message);
+            }
+        }
+
+        async function openEditor(file) {
+            try {
+                $("editStatus").textContent = "Loading file...";
+                $("editTitle").textContent = file.name;
+                $("editContent").value = "";
+                editingId = file.id;
+                $("editor").showModal();
+
+                const out = await api("read", { id: file.id });
+                $("editContent").value = out.content;
+                $("editStatus").textContent = "";
+            } catch (err) {
+                $("editStatus").textContent = err.message;
+            }
+        }
+
+        async function saveEditor() {
+            if (!editingId) return;
+
+            $("save").disabled = true;
+            $("editStatus").textContent = "Saving...";
+
+            try {
+                await api("save", {
+                    id: editingId,
+                    content: $("editContent").value
+                });
+
+                $("editStatus").textContent = "Saved successfully";
+                await loadFiles(true);
+            } catch (err) {
+                $("editStatus").textContent = "Save failed: " + err.message;
+            }
+
+            $("save").disabled = false;
+        }
+
+        function readFileBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+
+                reader.onload = () => resolve(reader.result.split(",")[1]);
+                reader.onerror = () => reject(new Error("Could not read file"));
+
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function uploadSelected() {
+            const files = [...$("uploadFiles").files];
+
+            if (!files.length) {
+                alert("Choose files first");
+                return;
+            }
+
+            $("upload").disabled = true;
+
+            for (const file of files) {
+                $("uploadStatus").textContent = "Uploading " + file.name + "...";
+
+                if (file.size > MAX_UPLOAD) {
+                    $("uploadStatus").textContent = file.name + " is over 10 MB";
+                    continue;
+                }
+
+                try {
+                    await api("upload", {
+                        name: file.name,
+                        type: file.type,
+                        content: await readFileBase64(file)
+                    });
+
+                    $("uploadStatus").textContent = file.name + " uploaded";
+                } catch (err) {
+                    $("uploadStatus").textContent = file.name + ": " + err.message;
+                }
+            }
+
+            $("upload").disabled = false;
+            $("uploadFiles").value = "";
+            await loadFiles(true);
+        }
+
+        $("connect").onclick = () => loadFiles(true);
+        $("refresh").onclick = () => loadFiles(true);
+        $("loadMore").onclick = () => loadFiles(false);
+        $("upload").onclick = uploadSelected;
+        $("save").onclick = saveEditor;
+        $("closeEditor").onclick = () => $("editor").close();
+        $("cancelEdit").onclick = () => $("editor").close();
+        $("search").oninput = renderFiles;
+
+        $("disconnect").onclick = () => {
+            $("api").value = "";
+            $("folder").value = "";
+            $("secret").value = "";
+            allFiles = [];
+            offset = 0;
+            $("files").replaceChildren();
+            setStatus("Connection cleared");
+        };
+
+        $("loadMore").style.display = "none";
+    </script>
+</body>
+
+</html>
