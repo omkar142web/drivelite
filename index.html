@@ -8,184 +8,301 @@
     <style>
         :root {
             color-scheme: dark;
-            --bg: #0c0d10;
-            --panel: #15171c;
-            --panel2: #1c1f26;
-            --border: #292d36;
-            --text: #f0f1f5;
-            --muted: #8d93a2;
-            --accent: #6c8cff;
-            --danger: #ff626c;
+            --bg: #0b0e16;
+            --panel: #131826;
+            --panel2: #1b2133;
+            --hover: #252d45;
+            --border: #272f47;
+            --border2: #39446a;
+            --text: #eef1fb;
+            --muted: #97a0bd;
+            --accent: #7c9bff;
+            --accent2: #a9bcff;
+            --on: #0a1030;
+            --danger: #ff7b86;
+            --r: 12px
         }
 
         * {
-            box-sizing: border-box;
+            box-sizing: border-box
+        }
+
+        [hidden] {
+            display: none !important
         }
 
         body {
             margin: 0;
-            background: var(--bg);
+            min-height: 100vh;
+            background: radial-gradient(900px 420px at 50% -120px, #1d2750, transparent 70%) no-repeat var(--bg);
             color: var(--text);
-            font: 14px system-ui, sans-serif;
+            font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased
         }
 
         button,
         input,
         select,
         textarea {
-            font: inherit;
+            font: inherit
         }
 
         button {
+            min-height: 40px;
             border: 1px solid var(--border);
             background: var(--panel2);
             color: var(--text);
-            padding: 9px 13px;
-            border-radius: 9px;
+            padding: 8px 15px;
+            border-radius: 10px;
+            font-weight: 600;
             cursor: pointer;
-            transition: .15s;
+            transition: background .18s, border-color .18s, transform .1s
         }
 
         button:hover {
-            border-color: var(--accent);
-            background: #252b38;
+            background: var(--hover);
+            border-color: var(--border2)
+        }
+
+        button:active {
+            transform: scale(.97)
         }
 
         button:disabled {
-            opacity: .5;
-            cursor: not-allowed;
+            opacity: .45;
+            cursor: not-allowed
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent2);
+            outline-offset: 2px
         }
 
         input,
         select,
         textarea {
             width: 100%;
-            background: var(--panel);
+            min-height: 42px;
+            background: #0e1220;
             color: var(--text);
             border: 1px solid var(--border);
-            border-radius: 9px;
-            padding: 11px 12px;
-            outline: none;
+            border-radius: 10px;
+            padding: 10px 13px;
+            outline: 0;
+            transition: border-color .18s, box-shadow .18s
+        }
+
+        input:hover,
+        select:hover,
+        textarea:hover {
+            border-color: var(--border2)
         }
 
         input:focus,
         select:focus,
         textarea:focus {
             border-color: var(--accent);
+            box-shadow: 0 0 0 3px #7c9bff33
+        }
+
+        input::placeholder {
+            color: #6c7595
+        }
+
+        #connectBtn,
+        #uploadBtn,
+        #saveEditBtn {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--on)
+        }
+
+        #connectBtn:hover,
+        #uploadBtn:hover,
+        #saveEditBtn:hover {
+            background: var(--accent2);
+            border-color: var(--accent2)
+        }
+
+        header,
+        main {
+            width: min(1240px, 100%);
+            margin: auto;
+            padding-inline: 28px
         }
 
         header {
-            padding: 25px 30px;
-            border-bottom: 1px solid var(--border);
+            padding-top: 32px;
+            padding-bottom: 8px;
+            display: grid;
+            grid-template-columns: auto 1fr;
+            column-gap: 16px;
+            align-items: center
+        }
+
+        header::before {
+            content: "";
+            grid-row: 1/3;
+            width: 50px;
+            height: 50px;
+            border-radius: 15px;
+            background: linear-gradient(150deg, #a9bcff, #5b73e8);
+            clip-path: polygon(0 12%, 40% 12%, 52% 26%, 100% 26%, 100% 90%, 0 90%)
         }
 
         header h1 {
             margin: 0;
-            font-size: 23px;
-            letter-spacing: -.5px;
+            font-size: 27px;
+            line-height: 1.2;
+            letter-spacing: -.025em
         }
 
         header p {
-            color: var(--muted);
-            margin: 6px 0 0;
+            margin: 2px 0 0;
+            color: var(--muted)
         }
 
         main {
-            max-width: 1150px;
-            margin: auto;
-            padding: 24px;
+            padding-top: 20px;
+            padding-bottom: 30px
         }
 
         .panel {
-            background: var(--panel);
+            background: linear-gradient(180deg, #161c2d, var(--panel));
             border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 17px;
+            border-radius: 18px;
+            padding: 20px;
             margin-bottom: 20px;
+            box-shadow: 0 18px 40px -28px #000
         }
 
         .settings {
             display: grid;
-            grid-template-columns: 2fr 2fr 1fr auto;
-            gap: 10px;
-            align-items: end;
+            grid-template-columns: 2fr 2fr 1.2fr auto;
+            gap: 14px;
+            align-items: end
+        }
+
+        .field {
+            min-width: 0
         }
 
         .field label {
             display: block;
             color: var(--muted);
-            margin-bottom: 7px;
-            font-size: 12px;
+            margin-bottom: 6px;
+            font-size: 12.5px;
+            font-weight: 600
         }
 
         .toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
             display: flex;
             flex-wrap: wrap;
             gap: 10px;
             align-items: center;
-            margin-bottom: 18px;
+            padding: 12px;
+            margin-bottom: 16px;
+            background: #131826e6;
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 16px
         }
 
         .toolbar input {
             flex: 1;
-            min-width: 180px;
+            width: auto;
+            min-width: 200px
         }
 
         .toolbar select {
             width: auto;
-            min-width: 155px;
+            min-width: 170px
         }
 
         .breadcrumbs {
             display: flex;
             flex-wrap: wrap;
-            gap: 6px;
+            gap: 4px;
             align-items: center;
-            margin-bottom: 15px;
             color: var(--muted);
+            margin-bottom: 6px
         }
 
         .breadcrumbs button {
-            border: none;
+            min-height: 32px;
+            padding: 3px 10px;
+            border-color: transparent;
             background: transparent;
-            padding: 4px;
-            color: var(--text);
+            color: var(--muted)
         }
 
-        .breadcrumbs button:hover {
-            color: var(--accent);
+        .breadcrumbs button:last-child {
+            color: var(--text);
+            background: var(--panel2)
         }
 
         #status {
             color: var(--muted);
-            margin: 12px 0;
-            min-height: 20px;
+            font-size: 13px;
+            margin: 8px 2px 14px;
+            min-height: 20px
         }
 
         #grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-            gap: 13px;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+            gap: 16px
+        }
+
+        #grid:empty::before {
+            content: "📂";
+            grid-column: 1/-1;
+            display: block;
+            text-align: center;
+            font-size: 44px;
+            padding: 56px;
+            border: 1px dashed var(--border2);
+            border-radius: 18px;
+            opacity: .6
         }
 
         .card {
-            border: 1px solid var(--border);
-            background: var(--panel);
-            border-radius: 12px;
-            overflow: hidden;
+            display: flex;
+            flex-direction: column;
             min-width: 0;
+            overflow: hidden;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            transition: transform .2s, border-color .2s, box-shadow .2s
+        }
+
+        .card:hover,
+        .card:focus-within {
+            border-color: var(--border2);
+            box-shadow: 0 20px 34px -22px #000
+        }
+
+        @media (hover:hover) {
+            .card:hover {
+                transform: translateY(-3px)
+            }
         }
 
         .preview {
-            height: 140px;
-            background: #1a1d24;
+            height: 148px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 42px;
             overflow: hidden;
-            cursor: pointer;
             position: relative;
+            cursor: pointer;
+            font-size: 50px;
+            background: radial-gradient(circle at 50% 45%, #28314f, #171d2e 70%);
+            border-bottom: 1px solid var(--border)
         }
 
         .preview img,
@@ -193,87 +310,122 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
+            transition: transform .35s
+        }
+
+        .card:hover .preview img {
+            transform: scale(1.04)
         }
 
         .preview .loading {
             font-size: 12px;
-            color: var(--muted);
+            color: var(--muted)
         }
 
         .info {
-            padding: 12px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 14px
         }
 
         .name {
-            font-weight: 600;
+            font-weight: 650;
+            font-size: 14.5px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            cursor: pointer;
+            cursor: pointer
+        }
+
+        .name:hover {
+            color: var(--accent2)
         }
 
         .meta {
             color: var(--muted);
             font-size: 12px;
-            margin-top: 6px;
+            margin: 3px 0 12px
         }
 
         .actions {
             display: flex;
-            gap: 6px;
             flex-wrap: wrap;
-            margin-top: 12px;
+            gap: 6px;
+            margin-top: auto
         }
 
         .actions button {
-            padding: 6px 9px;
+            min-height: 32px;
+            padding: 4px 10px;
             font-size: 12px;
+            flex: 1 1 auto
         }
 
-        .danger {
+        .danger,
+        #grid .danger {
             color: var(--danger);
-            border-color: #61333a;
+            background: transparent
+        }
+
+        .danger:hover,
+        #grid .danger:hover {
+            background: #ff7b861f;
+            border-color: #ff7b8670
         }
 
         #sentinel {
-            height: 55px;
+            min-height: 55px;
             text-align: center;
-            padding: 17px;
+            padding: 20px;
             color: var(--muted);
+            font-size: 12.5px
         }
 
         .modal {
             display: none;
             position: fixed;
             inset: 0;
-            background: #000a;
             z-index: 20;
             align-items: center;
             justify-content: center;
             padding: 20px;
+            background: #04060cc4;
+            backdrop-filter: blur(6px)
         }
 
         .modal.open {
-            display: flex;
+            display: flex
         }
 
         .modal-box {
-            width: min(850px, 100%);
+            width: min(900px, 100%);
             max-height: 90vh;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 15px;
-            padding: 18px;
+            max-height: 90dvh;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 14px;
+            padding: 20px;
+            background: var(--panel);
+            border: 1px solid var(--border2);
+            border-radius: 20px;
+            box-shadow: 0 30px 80px #000a;
+            animation: pop .2s ease-out
+        }
+
+        @keyframes pop {
+            from {
+                opacity: 0;
+                transform: translateY(10px)
+            }
         }
 
         .modal-box textarea {
             flex: 1;
-            min-height: 300px;
+            min-height: min(380px, 50vh);
             resize: vertical;
-            font-family: Consolas, monospace;
+            font: 13px/1.65 ui-monospace, Consolas, monospace;
+            tab-size: 2
         }
 
         .modal-head,
@@ -281,46 +433,122 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 10px
+        }
+
+        .modal-head strong {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 16px
         }
 
         .modal-foot {
-            justify-content: flex-end;
+            justify-content: flex-end
         }
 
         #dropMessage {
             display: none;
             text-align: center;
-            padding: 25px;
-            border: 1px dashed var(--accent);
-            border-radius: 12px;
-            margin-bottom: 15px;
-            color: var(--accent);
+            padding: 30px;
+            margin-bottom: 16px;
+            font-weight: 650;
+            color: var(--accent2);
+            background: #7c9bff17;
+            border: 2px dashed var(--accent);
+            border-radius: 16px
         }
 
         body.dragging #dropMessage {
-            display: block;
+            display: block
         }
 
-        @media (max-width:750px) {
-            main {
-                padding: 15px;
-            }
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px
+        }
 
-            header {
-                padding: 20px 15px;
+        ::-webkit-scrollbar-thumb {
+            background: var(--border2);
+            border-radius: 9px;
+            border: 2px solid var(--bg)
+        }
+
+        @media (max-width:900px) {
+            .settings {
+                grid-template-columns: 1fr 1fr
+            }
+        }
+
+        @media (max-width:640px) {
+
+            header,
+            main {
+                padding-inline: 14px
             }
 
             .settings {
-                grid-template-columns: 1fr;
+                grid-template-columns: 1fr
+            }
+
+            .panel {
+                padding: 15px
+            }
+
+            .toolbar {
+                position: static;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                padding: 10px
+            }
+
+            .toolbar input,
+            .toolbar select {
+                width: 100%;
+                min-width: 0;
+                grid-column: 1/-1
+            }
+
+            input,
+            select,
+            textarea {
+                font-size: 16px
             }
 
             #grid {
-                grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px
             }
 
             .preview {
-                height: 115px;
+                height: 112px;
+                font-size: 38px
+            }
+
+            .info {
+                padding: 10px
+            }
+
+            .actions button {
+                min-height: 38px
+            }
+
+            .modal {
+                padding: 10px
+            }
+        }
+
+        @media (max-width:360px) {
+            #grid {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media (prefers-reduced-motion:reduce) {
+            * {
+                transition: none !important;
+                animation: none !important
             }
         }
     </style>
@@ -335,15 +563,15 @@
         <section class="panel">
             <div class="settings">
                 <div class="field">
-                    <label>Apps Script API URL</label>
+                    <label for="api">Apps Script API URL</label>
                     <input id="api" placeholder="https://script.google.com/macros/s/.../exec">
                 </div>
                 <div class="field">
-                    <label>Google Drive Folder URL or ID</label>
+                    <label for="folder">Google Drive Folder URL or ID</label>
                     <input id="folder" placeholder="Paste Drive folder URL or ID">
                 </div>
                 <div class="field">
-                    <label>Secret Code</label>
+                    <label for="secret">Secret Code</label>
                     <input id="secret" type="password" placeholder="Secret code">
                 </div>
                 <button id="connectBtn">Connect</button>
